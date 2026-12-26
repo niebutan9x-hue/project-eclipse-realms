@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PROJECT ECLIPSE: REALMS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;900&family=Inter:wght@400;500;600;700&display=swap');
+:root{--gold:#c7b27c;--pale:#e7e2d4;--muted:#a6aaa2;--panel:rgba(7,12,12,.82)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070c0d;color:var(--pale);font-family:Inter,Arial}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;outline:0}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 42%,rgba(0,0,0,.62) 100%)}
+#hud{position:fixed;inset:0;pointer-events:none}
+.brand{position:absolute;left:25px;top:20px;font:700 17px Cinzel;letter-spacing:3px;text-shadow:0 2px 12px #000}.brand small{display:block;font:9px Inter;letter-spacing:4px;color:#a8ad9e;margin-top:4px}
+.panel{background:linear-gradient(135deg,rgba(8,14,13,.9),rgba(8,14,13,.55));border:1px solid rgba(198,180,126,.28);box-shadow:0 12px 40px #0005;backdrop-filter:blur(8px)}
+.status{position:absolute;left:24px;top:85px;width:210px;padding:13px 15px}.label{font-size:9px;letter-spacing:2px;color:#b8b8a8;margin:2px 0 7px}.bar{height:6px;background:#28302b;margin-bottom:12px}.fill{height:100%;transition:width .2s}.health{background:linear-gradient(90deg,#713b34,#c77a61)}.stamina{background:linear-gradient(90deg,#687f58,#b8c68a)}.xp{background:linear-gradient(90deg,#8b7543,#d6c18a)}
+.quest{position:absolute;right:24px;top:22px;width:255px;padding:14px 16px}.quest b{font:600 11px Cinzel;letter-spacing:2px;color:var(--gold)}.quest strong{display:block;font:600 14px Cinzel;margin:12px 0 5px}.quest p{font-size:11px;line-height:1.55;color:#aeb5ab;margin:0}
+#objective{margin-top:10px;color:#c5bd9d;font-size:10px}
+.bottom{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);text-align:center;font-size:9px;letter-spacing:1.4px;color:#c1c3b9;text-shadow:0 2px 6px #000;white-space:nowrap}.key{display:inline-block;padding:5px 8px;margin:0 2px;border:1px solid #c5c1a655;background:#101917b8;border-radius:3px}
+#toast{position:absolute;top:22%;left:50%;transform:translate(-50%,-10px);opacity:0;transition:.25s;padding:11px 18px;background:#09110fee;border:1px solid #c7b27c77;font:11px Cinzel;letter-spacing:1.5px;text-align:center}
+#crosshair{position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#e8e2ce88;box-shadow:0 0 8px #fff8}
+#start{position:fixed;inset:0;z-index:5;display:flex;align-items:center;padding:8vw;background:linear-gradient(90deg,rgba(4,8,9,.97) 0%,rgba(4,8,9,.78) 44%,rgba(4,8,9,.2) 100%),linear-gradient(0deg,#060b0caa,transparent 70%)}
+.intro{max-width:570px}.eyebrow{font-size:10px;letter-spacing:5px;color:var(--gold)}h1{font:900 clamp(45px,8vw,88px)/.93 Cinzel;letter-spacing:2px;margin:20px 0 17px;text-shadow:0 5px 30px #000}h1 span{color:var(--gold)}.copy{max-width:450px;color:#c3c6bd;font-size:13px;line-height:1.8}.meta{display:flex;gap:22px;margin-top:20px;color:#a7afa5;font-size:9px;letter-spacing:1.5px}.btn{pointer-events:auto;margin-top:27px;padding:15px 29px;background:linear-gradient(135deg,#d1bf8b,#9b8758);border:0;color:#101512;font:700 11px Cinzel;letter-spacing:2px;cursor:pointer;box-shadow:0 8px 24px #0008}.btn:hover{filter:brightness(1.15)}.hint{font-size:10px;color:#929b91;margin-top:13px;line-height:1.6}
+#mobile{display:none;position:fixed;inset:auto 12px 15px 12px;justify-content:space-between;align-items:end;pointer-events:none}
+.pad{display:grid;grid-template-columns:42px 42px 42px;grid-template-rows:42px 42px;gap:4px;pointer-events:auto}.pad button,.actions button{background:#0b1412c9;color:#eee;border:1px solid #c8c0a766;border-radius:6px;font-size:17px;touch-action:none}.pad button:nth-child(1){grid-column:2}.pad button:nth-child(2){grid-column:1;grid-row:2}.pad button:nth-child(3){grid-column:2;grid-row:2}.pad button:nth-child(4){grid-column:3;grid-row:2}.actions{display:flex;gap:8px;pointer-events:auto}.actions button{width:53px;height:53px;font-size:11px;font-weight:700}
+@media(max-width:700px){.brand{left:12px;top:12px;font-size:13px}.status{left:10px;top:60px;width:145px;padding:9px}.quest{right:10px;top:10px;width:170px;padding:10px}.quest p{font-size:9px}.quest strong{font-size:11px;margin:7px 0 4px}.bottom{display:none}#mobile{display:flex}.copy{font-size:12px}.meta{gap:10px;font-size:8px}}
+</style>
+</head>
+<body>
+<div id="game"></div><div id="vignette"></div>
+<div id="hud">
+ <div class="brand">PROJECT ECLIPSE <small>REALMS · THE FALLEN KINGDOM</small></div>
+ <div class="status panel">
+  <div class="label">LEBEN</div><div class="bar"><div id="hp" class="fill health" style="width:100%"></div></div>
+  <div class="label">AUSDAUER</div><div class="bar"><div id="sp" class="fill stamina" style="width:100%"></div></div>
+  <div class="label">ERFAHRUNG · <span id="lvl">STUFE 1</span></div><div class="bar"><div id="xp" class="fill xp" style="width:0%"></div></div>
+  <div style="font-size:10px;color:#b9bcae">✦ <span id="shards">0</span> Echosplitter</div>
+ </div>
+ <div class="quest panel"><b>AKTUELLE MISSION</b><strong id="qtitle">Das Echo im Nebel</strong><p id="qtext">Finde den uralten Obelisken im Herzen des Waldes. Ein schwaches Licht weist dir den Weg.</p><div id="objective">◇ Ziel: Obelisk finden</div></div>
+ <div id="crosshair"></div><div id="toast"></div>
+ <div class="bottom"><span class="key">W A S D</span> BEWEGEN <span class="key">MAUS</span> UMSCHAUEN <span class="key">LINKSKLICK</span> ANGRIFF <span class="key">SHIFT</span> AUSWEICHEN <span class="key">E</span> INTERAGIEREN</div>
+</div>
+<div id="mobile"><div class="pad"><button data-move="w">▲</button><button data-move="a">◀</button><button data-move="s">▼</button><button data-move="d">▶</button></div><div class="actions"><button id="dodge">DASH</button><button id="hit">ANGRIFF</button><button id="use">AKTION</button></div></div>
+<div id="start"><div class="intro"><div class="eyebrow">EIN OPEN-WORLD-ABENTEUER</div><h1>PROJECT<br><span>ECLIPSE</span></h1><div class="copy">Das Königreich ist gefallen. Alte Straßen versinken unter Moos, Türme ragen aus dem Nebel und etwas bewegt sich zwischen den Bäumen. Folge den Spuren einer vergessenen Zivilisation – und entdecke, was die Dämmerung geweckt hat.</div><div class="meta"><span>3D THIRD PERSON</span><span>ERKUNDUNG & KAMPF</span><span>KAPITEL I</span></div><button class="btn" id="play">DIE REISE BEGINNEN</button><div class="hint">Für das beste Erlebnis: Computer mit Maus und Tastatur.<br>Auf Mobilgeräten stehen Touch-Steuerungen bereit.</div></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x89928a);scene.fog=new THREE.FogExp2(0x89928a,.012);
+const camera=new THREE.PerspectiveCamera( sixty(),innerWidth/innerHeight,.1,500);
+function sixty(){return 62}
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb9c9c4,0x263027,1.5));
+const sun=new THREE.DirectionalLight(0xe4d9b8,2.1);sun.position.set(-45,70,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;scene.add(sun);
+const fill=new THREE.DirectionalLight(0x6f91a0,.45);fill.position.set(35,20,-40);scene.add(fill);
+const mat=(color,rough=.9,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const groundMat=mat(0x344338),moss=mat(0x53624a),bark=mat(0x302a22),leafMats=[mat(0x1d3028),mat(0x263b30),mat(0x304333)],stone=mat(0x555d57),darkStone=mat(0x303936),gold=mat(0xbba56d,.55,.5);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260,70,70),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// subtly uneven terrain
+const pos=ground.geometry.attributes.position;for(let i=0;i<pos.count;i++){let x=pos.getX(i),y=pos.getY(i);pos.setZ(i,Math.sin(x*.13)*.32+Math.cos(y*.11)*.28+Math.sin((x+y)*.06)*.22)}ground.geometry.computeVertexNormals();
+function addMesh(geo,material,x,y,z,scale=1,shadow=true){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);if(typeof scale==='number')m.scale.setScalar(scale);else m.scale.set(...scale);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m}
+function tree(x,z,s=1){addMesh(new THREE.CylinderGeometry(.28*s,.48*s,5*s,7),bark,x,2.5*s,z);for(let i=0;i<3;i++){let crown=addMesh(new THREE.ConeGeometry((2.3-i*.35)*s,(4.5-i*.25)*s,7),leafMats[(i+Math.floor(x+z))%3],x,(5.2+i*1.65)*s,z);crown.rotation.y=(x+z+i)*.3}}
+// clearing around spawn and obelisk, tree lines frame paths
+for(let i=0;i<250;i++){let x=(Math.random()-.5)*230,z=(Math.random()-.5)*230;let d=Math.hypot(x-4,z-10),o=Math.hypot(x-30,z-8);if(d>11&&o>10)tree(x,z,.75+Math.random()*.75)}
+// ferns / rocks
+for(let i=0;i<160;i++){let x=(Math.random()-.5)*220,z=(Math.random()-.5)*220;if(Math.hypot(x-4,z-10)<10)continue;let r=.25+Math.random()*.75;let rock=addMesh(new THREE.DodecahedronGeometry(r,0),i%4?stone:moss,x,r*.5,z);rock.rotation.set(Math.random(),Math.random(),Math.random())}
+// broken path stones
+for(let i=0;i<32;i++){let x=4+i*.85,z=10+Math.sin(i*.22)*3;let p=addMesh(new THREE.BoxGeometry(1.7,.16,1.35),stone,x,.1,z);p.rotation.y=Math.sin(i)*.16}
+// ancient ruin: columns, arches, fallen blocks
+function pillar(x,z,h=7){addMesh(new THREE.BoxGeometry(1.15,h,1.15),stone,x,h/2,z);addMesh(new THREE.BoxGeometry(1.6,.45,1.6),darkStone,x,h+.15,z);addMesh(new THREE.BoxGeometry(1.55,.4,1.55),darkStone,x,.2,z)}
+for(let i=0;i<6;i++){let a=i*Math.PI/3;pillar(30+Math.cos(a)*7,8+Math.sin(a)*7,5+Math.random()*3)}
+addMesh(new THREE.BoxGeometry(15,.8,1.1),darkStone,30,7.2,1);addMesh(new THREE.BoxGeometry(1.1,.8,15),darkStone,37,7.2,8);
+for(let i=0;i<12;i++){let b=addMesh(new THREE.BoxGeometry(2+Math.random()*2,.7,1.2),stone,22+Math.random()*17,.35,1+Math.random()*16);b.rotation.y=Math.random()}
+// obelisk landmark
+const obelisk=new THREE.Group();obelisk.position.set(30,0,8);scene.add(obelisk);
+const ob= new THREE.Mesh(new THREE.CylinderGeometry(.15,.8,6,5),darkStone);ob.position.y=4;ob.castShadow=true;obelisk.add(ob);
+const rune=new THREE.Mesh(new THREE.OctahedronGeometry(.55),new THREE.MeshStandardMaterial({color:0x9ee4df,emissive:0x3caaa5,emissiveIntensity:2,roughness:.25}));rune.position.y=7.5;obelisk.add(rune);
+const runeLight=new THREE.PointLight(0x6ad4d1,4,22);runeLight.position.y=7;obelisk.add(runeLight);
+// distant ridge silhouettes
+for(let i=0;i<18;i++){let ridge=addMesh(new THREE.ConeGeometry(12+Math.random()*10,20+Math.random()*18,5),mat(0x303d38),-115+i*14,-2,-105-Math.random()*12,false);ridge.position.y=7}
+ // player group
+const player=new THREE.Group();scene.add(player);player.position.set(4,0,10);
+const bodyMat=mat(0x202a28,.8),cloth=mat(0x3c3028),skin=mat(0xb5a087),steel=mat(0x929d9a,.3,.75);
+const torso=addMesh(new THREE.CapsuleGeometry(.48,.95,5,8),bodyMat,0,1.55,0);torso.parent=player;torso.position.set(0,1.55,0);
+const head=addMesh(new THREE.SphereGeometry(.34,16,12),skin,0,2.55,0);head.parent=player;head.position.set(0,2.55,0);
+const hood=addMesh(new THREE.SphereGeometry(.39,16,10,0,Math.PI*2,0,Math.PI*.65),cloth,0,2.65,0);hood.parent=player;hood.position.set(0,2.65,-.04);
+const cape=addMesh(new THREE.ConeGeometry(.65,1.55,7),cloth,0,1.15,-.48);cape.parent=player;cape.position.set(0,1.1,-.38);cape.rotation.x=-.16;
+const legs=[];for(let side of [-1,1]){let leg=addMesh(new THREE.CapsuleGeometry(.19,.75,4,7),darkStone,side*.25,.55,0);leg.parent=player;leg.position.set(side*.25,.58,0);legs.push(leg)}
+// sword in right hand
+const sword=new THREE.Group();player.add(sword);sword.position.set(.62,1.55,.1);sword.rotation.z=-.2;
+let blade= new THREE.Mesh(new THREE.BoxGeometry(.12,1.45,.055),steel);blade.position.y=.82;sword.add(blade);
+let guard=new THREE.Mesh(new THREE.BoxGeometry(.58,.12,.15),gold);guard.position.y=.12;sword.add(guard);
+let grip=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.45,8),bark);grip.position.y=-.14;sword.add(grip);
+sword.rotation.x=.25;
+// enemy shadow wraiths
+const enemies=[];
+function makeEnemy(x,z){let group=new THREE.Group();group.position.set(x,0,z);scene.add(group);let ebody=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.1,5,8),mat(0x171e20,.5));ebody.position.y=1.2;ebody.castShadow=true;group.add(ebody);let hoodE=new THREE.Mesh(new THREE.ConeGeometry(.56,.9,7),mat(0x0b1215));hoodE.position.y=2.2;group.add(hoodE);for(let s of [-1,1]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.07,8,8),new THREE.MeshBasicMaterial({color:0xb95c4e}));eye.position.set(s*.18,2.12,.42);group.add(eye)}let aura=new THREE.PointLight(0x813e37,.5,4);aura.position.y=1.5;group.add(aura);enemies.push({group,hp:70,alive:true,cool:0,phase:Math.random()*6,home:new THREE.Vector3(x,0,z)});}
+makeEnemy(23,23);makeEnemy(46,-8);makeEnemy(-22,36);makeEnemy(57,30);makeEnemy(-35,-24);
+// camera control
+let yaw=0,pitch=.18,drag=false,lastX=0,lastY=0,started=false,attackT=0,dodgeT=0,invuln=0,health=100,stamina=100,xp=0,level=1,shards=0,quest=0,toastT=0,walkT=0;
+const keys={};const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;drag=true;lastX=e.clientX;lastY=e.clientY;if(e.button===0)attack()});
+addEventListener('pointerup',()=>drag=false);
+addEventListener('pointermove',e=>{if(drag&&started){yaw-= (e.clientX-lastX)*.004;pitch=clamp(pitch+(e.clientY-lastY)*.003,-.05,.65);lastX=e.clientX;lastY=e.clientY}});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='Shift')dodge();if(e.key.toLowerCase()==='e')interact()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function toast(t){let el=document.querySelector('#toast');el.textContent=t;el.style.opacity=1;el.style.transform='translate(-50%,0)';toastT=2.4}
+function attack(){if(!started||attackT>0)return;attackT=.48;sword.rotation.x=-1.45;let n=0;for(let e of enemies){if(!e.alive)continue;let v=e.group.position.clone().sub(player.position);let dist=v.length();let dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));if(dist<4.2&&v.normalize().dot(dir)>.05){e.hp-=36;n++;if(e.hp<=0){e.alive=false;scene.remove(e.group);xp+=35;shards++;toast('Schatten gebannt · +1 Echosplitter');if(xp>=100){xp-=100;level++;toast('STUFENAUFSTIEG · STUFE '+level)}}} }if(!n)toast('Dein Schwert schneidet durch den Nebel.')}
+function dodge(){if(!started||dodgeT>0||stamina<22)return;dodgeT=.28;invuln=.48;stamina-=22}
+function interact(){if(!started)return;if(player.position.distanceTo(new THREE.Vector3(30,0,8))<6&&quest===0){quest=1;xp+=50;document.querySelector('#qtitle').textContent='Jäger im Zwielicht';document.querySelector('#qtext').textContent='Die Runen haben etwas geweckt. Besiege drei Schattenwesen in den Ruinen.';document.querySelector('#objective').textContent='◇ Ziel: Schattenwesen besiegen (0/3)';toast('Der Obelisk erwacht. Eine Stimme flüstert…')}}
+document.querySelector('#play').onclick=()=>{started=true;document.querySelector('#start').style.display='none';document.body.requestPointerLock?.();toast('Willkommen in den Vergessenen Landen.')};
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===renderer.domElement){drag=false}});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0025;pitch=clamp(pitch+e.movementY*.0018,-.05,.65)}});
+document.querySelector('#hit').onclick=attack;document.querySelector('#dodge').onclick=dodge;document.querySelector('#use').onclick=interact;
+document.querySelectorAll('[data-move]').forEach(b=>{let k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+const clock=new THREE.Clock();
+function frame(){
+requestAnimationFrame(frame);let dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+if(started){
+let forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+let move=new THREE.Vector3(Math.sin(yaw)*forward+Math.cos(yaw)*side,0,Math.cos(yaw)*forward-Math.sin(yaw)*side);
+if(move.lengthSq()>0){move.normalize();let speed=dodgeT>0?17:6.1;player.position.addScaledVector(move,speed*dt);player.rotation.y=Math.atan2(move.x,move.z);walkT+=dt*10;legs[0].rotation.x=Math.sin(walkT)*.45;legs[1].rotation.x=-Math.sin(walkT)*.45}else{legs.forEach(l=>l.rotation.x*=.8)}
+player.position.x=clamp(player.position.x,-115,115);player.position.z=clamp(player.position.z,-115,115);
+dodgeT=Math.max(0,dodgeT-dt);invuln=Math.max(0,invuln-dt);attackT=Math.max(0,attackT-dt);if(attackT===0)sword.rotation.x=THREE.MathUtils.lerp(sword.rotation.x,.25,.25);stamina=Math.min(100,stamina+dt*(dodgeT>0?0:14));
+for(let e of enemies){if(!e.alive)continue;e.cool=Math.max(0,e.cool-dt);let v=player.position.clone().sub(e.group.position);let d=v.length();if(d<17){v.y=0;v.normalize();e.group.position.addScaledVector(v,dt*(d>2.2?2.3:0));e.group.lookAt(player.position.x,0,player.position.z);if(d<2.1&&e.cool===0&&invuln<=0){health=Math.max(0,health-10);e.cool=1.15;toast('Du wurdest von einem Schatten getroffen');if(health<=0){health=100;player.position.set(4,0,10);toast('Du bist am Waldrand erwacht.')}}}e.group.position.y=Math.sin(t*2+e.phase)*.12}
+let remaining=enemies.filter(e=>!e.alive).length;if(quest===1){document.querySelector('#objective').textContent='◇ Ziel: Schattenwesen besiegen ('+Math.min(3,remaining)+'/3)';if(remaining>=3){quest=2;document.querySelector('#qtitle').textContent='Das erste Siegel';document.querySelector('#qtext').textContent='Der Wald ist still geworden. Der Obelisk hat ein verborgenes Siegel freigegeben.';document.querySelector('#objective').textContent='✓ Mission abgeschlossen';toast('MISSION ABGESCHLOSSEN')}}}
+const target=new THREE.Vector3(player.position.x,player.position.y+1.5,player.position.z);
+const distance=8.5;let desired=new THREE.Vector3(target.x-Math.sin(yaw)*Math.cos(pitch)*distance,target.y+Math.sin(pitch)*distance+2,target.z-Math.cos(yaw)*Math.cos(pitch)*distance);
+camera.position.lerp(desired,.13);camera.lookAt(target);
+rune.rotation.y+=dt*.7;rune.position.y=7.5+Math.sin(t*1.7)*.18;runeLight.intensity=3.5+Math.sin(t*2)*.7;
+scene.fog.density=.011+Math.sin(t*.12)*.001;
+document.querySelector('#hp').style.width=health+'%';document.querySelector('#sp').style.width=stamina+'%';document.querySelector('#xp').style.width=xp+'%';document.querySelector('#lvl').textContent='STUFE '+level;document.querySelector('#shards').textContent=shards;
+if(toastT>0){toastT-=dt;if(toastT<=0){document.querySelector('#toast').style.opacity=0;document.querySelector('#toast').style.transform='translate(-50%,-10px)'}}
+renderer.render(scene,camera);
+}
+frame();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))});
+</script>
+</body></html>
